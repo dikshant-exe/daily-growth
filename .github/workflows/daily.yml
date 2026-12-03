@@ -17,22 +17,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Create daily entry
-        run: |
-          mkdir -p daily
-          DATE=$(TZ=Asia/Kathmandu date +%Y-%m-%d)
-          FILE="daily/$DATE.md"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-          if [ ! -f "$FILE" ]; then
-            echo "# Daily Growth — $DATE" > "$FILE"
-            echo "" >> "$FILE"
-            echo "A new day to learn, build, and improve." >> "$FILE"
-          fi
-
-      - name: Commit and push
+      - name: Generate daily log
         run: |
-          git config user.name "github-actions[bot]"
+          TZ=Asia/Kathmandu python daily.py
+
+      - name: Commit daily progress
+        run: |
+          git config user.name "Dikshant"
           git config user.email "dikshantshrestha123456@gmail.com"
           git add daily/
           git diff --cached --quiet || \
-            (git commit -m "chore: daily growth update" && git push)
+            (git commit -m "docs: add daily growth log" && git push)
