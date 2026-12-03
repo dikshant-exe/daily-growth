@@ -32,7 +32,7 @@ jobs:
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "dikshantshrestha123456@gmail.com"
           git add daily/
           git diff --cached --quiet || \
             (git commit -m "chore: daily growth update" && git push)
