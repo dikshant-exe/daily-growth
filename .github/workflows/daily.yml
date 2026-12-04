@@ -22,14 +22,30 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Generate daily log
-        run: |
-          TZ=Asia/Kathmandu python daily.py
+      - name: Generate daily projects
+        run: TZ=Asia/Kathmandu python daily.py
 
-      - name: Commit daily progress
+      - name: Test generated projects
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import py_compile
+
+          for file in Path("daily").rglob("main.py"):
+              py_compile.compile(str(file), doraise=True)
+              print("Passed:", file)
+          PY
+
+      - name: Commit each new project
         run: |
           git config user.name "Dikshant"
           git config user.email "dikshantshrestha123456@gmail.com"
+
           git add daily/
-          git diff --cached --quiet || \
-            (git commit -m "docs: add daily growth log" && git push)
+
+          for file in $(git diff --cached --name-only | grep '/main.py$'); do
+            git add "$file" "${file%/*}/README.md"
+            git commit -m "feat: add ${file%/main.py} project"
+          done
+
+          git push
