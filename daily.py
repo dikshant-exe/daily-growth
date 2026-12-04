@@ -1,52 +1,45 @@
 
 from datetime import date
 from pathlib import Path
+import random
 
-PROMPTS = [
-    "Build a simple calculator.",
-    "Write a Python number guessing game.",
-    "Create a password strength checker.",
-    "Build a word counter.",
-    "Create a temperature converter.",
-    "Write a simple to-do list manager.",
-    "Build a basic file organizer.",
-]
+PROJECTS = {
+    "calculator": "Build a command-line calculator.",
+    "password_checker": "Build a password strength checker.",
+    "word_counter": "Create a text word counter.",
+    "temperature": "Build a temperature converter.",
+    "todo": "Create a command-line to-do manager.",
+    "number_game": "Build a number guessing game.",
+    "unit_converter": "Create a unit conversion tool.",
+    "quiz": "Build a Python quiz application.",
+}
 
-def generate_daily_log():
+def generate_daily_work():
     today = date.today()
-    folder = Path("daily")
-    folder.mkdir(exist_ok=True)
+    root = Path("daily")
+    root.mkdir(exist_ok=True)
 
-    filename = folder / f"{today}.md"
+    random.seed(today.toordinal())
 
-    if filename.exists():
-        print("Today's entry already exists!")
-        return
+    project_count = random.randint(4, 8)
+    selected = random.sample(list(PROJECTS.items()), project_count)
 
-    prompt = PROMPTS[today.toordinal() % len(PROMPTS)]
+    for name, description in selected:
+        folder = root / str(today) / name
+        folder.mkdir(parents=True, exist_ok=True)
 
-    content = f"""# Daily Growth — {today}
+        readme = folder / "README.md"
+        if not readme.exists():
+            readme.write_text(
+                f"# {name.replace('_', ' ').title()}\n\n"
+                f"{description}\n\n"
+                "## Status\n\n"
+                "- Planned\n"
+                "- Implementation to be completed\n",
+                encoding="utf-8",
+            )
 
-## Today's Challenge
-
-{prompt}
-
-## What I learned
-
-_To be completed._
-
-## Progress
-
-- [ ] Attempt today's challenge
-- [ ] Document what I learned
-- [ ] Review my progress
-
----
-*Small steps. Consistent progress.*
-"""
-
-    filename.write_text(content, encoding="utf-8")
-    print(f"Created: {filename}")
+    print(f"Generated {project_count} project plans for {today}.")
 
 if __name__ == "__main__":
-    generate_daily_log()
+    generate_daily_work()
