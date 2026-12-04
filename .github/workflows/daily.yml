@@ -25,27 +25,37 @@ jobs:
       - name: Generate daily projects
         run: TZ=Asia/Kathmandu python daily.py
 
-      - name: Test generated projects
+      - name: Test projects
+        shell: bash
         run: |
+          set -euo pipefail
+
+          find daily -type d -name "__pycache__" -prune -exec rm -rf {} +
+
           python - <<'PY'
           from pathlib import Path
-          import py_compile
 
           for file in Path("daily").rglob("main.py"):
-              py_compile.compile(str(file), doraise=True)
+              source = file.read_text(encoding="utf-8")
+              compile(source, str(file), "exec")
               print("Passed:", file)
           PY
 
-      - name: Commit each new project
+      - name: Commit projects separately
+        shell: bash
         run: |
+          set -euo pipefail
+
           git config user.name "Dikshant"
           git config user.email "dikshantshrestha123456@gmail.com"
 
-          git add daily/
+          while IFS= read -r project; do
+            git add "$project"
 
-          for file in $(git diff --cached --name-only | grep '/main.py$'); do
-            git add "$file" "${file%/*}/README.md"
-            git commit -m "feat: add ${file%/main.py} project"
-          done
+            if ! git diff --cached --quiet; then
+              name=$(basename "$project")
+              git commit -m "feat: add $name project"
+            fi
+          done < <(find daily -mindepth 2 -maxdepth 2 -type d | sort)
 
           git push
