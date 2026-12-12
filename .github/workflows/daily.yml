@@ -73,8 +73,8 @@ jobs:
           print(f"Selected project: {project or 'none'}")
           print(f"Run now: {should_run}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"run={'true' if should_run else 'false'}\\n")
-              output.write(f"project={project}\\n")
+              output.write(f"run={'true' if should_run else 'false'}\n")
+              output.write(f"project={project}\n")
           PY
 
       - name: Generate today's project
