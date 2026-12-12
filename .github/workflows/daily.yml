@@ -32,7 +32,7 @@ jobs:
           today = now.date().isoformat()
           slot = (now.hour * 60 + now.minute - 12 * 60) // 15
           rng = random.Random(today)
-          count = rng.randint(3, 7)
+          count = rng.randint(2, 4)
           slots = sorted(rng.sample(range(24), count))
           projects = rng.sample([
               "calculator", "temperature_converter", "word_counter",
