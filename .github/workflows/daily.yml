@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: daily-growth-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   daily-update:
     runs-on: ubuntu-latest
