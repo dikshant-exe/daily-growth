@@ -109,7 +109,7 @@ def main():
     if not root.is_dir(): raise ValueError("Folder does not exist.")
     files=[f for f in root.rglob("*") if f.is_file()]
     for ext,count in Counter(f.suffix.lower() or "[no extension]" for f in files).most_common(): print(f"{ext}: {count}")
-    print(f"\\nScanned {len(files)} files. Largest files:")
+    print(f"\nScanned {len(files)} files. Largest files:")
     for size,path in sorted(((f.stat().st_size,f) for f in files),reverse=True)[:10]: print(f"{size/1024:.1f} KB  {path}")
     print("Read-only: no files were changed.")
 if __name__=="__main__": main()
@@ -121,7 +121,7 @@ if __name__=="__main__": main()
 "source": '''import argparse,re
 from pathlib import Path
 from urllib.parse import unquote
-PATTERN=re.compile(r"!??\\[[^\\]]*\\]\\(([^)]+)\\)")
+PATTERN=re.compile(r"!??\[[^\]]*\]\(([^)]+)\)")
 def main():
     p=argparse.ArgumentParser(description="Check local Markdown links"); p.add_argument("folder",nargs="?",default="."); root=Path(p.parse_args().folder).resolve(); issues=[]
     for md in root.rglob("*.md"):
@@ -173,9 +173,9 @@ def main():
         if file.is_file(): groups[(file.stat().st_size,digest(file))].append(file)
     duplicates=[files for files in groups.values() if len(files)>1]
     for i,files in enumerate(duplicates,1):
-        print(f"\\nDuplicate group {i}:")
+        print(f"\nDuplicate group {i}:")
         for file in files: print(" ",file)
-    print(f"\\nFound {len(duplicates)} duplicate group(s). No files were changed.")
+    print(f"\nFound {len(duplicates)} duplicate group(s). No files were changed.")
 if __name__=="__main__": main()
 '''
 }
@@ -191,8 +191,8 @@ def generate_daily_work(project_name):
     if source.exists(): raise FileExistsError(f"Refusing to overwrite existing project: {folder}")
     details=PROJECTS[project_name]
     source.write_text(details["source"],encoding="utf-8")
-    features="\\n".join("- "+item for item in details["features"])
-    readme=f"# {project_name.replace('_',' ').title()}\\n\\n{details['description']}\\n\\n## Features\\n\\n{features}\\n\\n## Requirements\\n\\nPython 3.10+; standard library only.\\n\\n## Usage\\n\\nRun python main.py --help to see available commands.\\n"
+    features="\n".join("- "+item for item in details["features"])
+    readme=f"# {project_name.replace('_',' ').title()}\n\n{details['description']}\n\n## Features\n\n{features}\n\n## Requirements\n\nPython 3.10+; standard library only.\n\n## Usage\n\nRun python main.py --help to see available commands.\n"
     (folder/"README.md").write_text(readme,encoding="utf-8")
     print(f"Generated {project_name} for {today}.")
 
