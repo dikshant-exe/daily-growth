@@ -77,6 +77,7 @@ jobs:
       - name: Test generated project
         if: steps.slot.outputs.run == 'true'
         run: python -m py_compile "daily/$(TZ=Asia/Kathmandu date +%F)/${{ steps.slot.outputs.project }}/main.py"
+          python "daily/$(TZ=Asia/Kathmandu date +%F)/${{ steps.slot.outputs.project }}/main.py" --help
 
       - name: Commit and push this project
         if: steps.slot.outputs.run == 'true'
