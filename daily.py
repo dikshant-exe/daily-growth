@@ -144,34 +144,33 @@ if __name__ == "__main__":
 '''
 }
 
-def generate_daily_work():
+def generate_daily_work(project_name):
+    if project_name not in PROJECTS:
+        raise ValueError(f"Unknown project: {project_name}")
+
     today = date.today().isoformat()
-    folder = Path("daily") / today
+    folder = Path("daily") / today / project_name
     folder.mkdir(parents=True, exist_ok=True)
 
-    rng = random.Random(today)
-    count = rng.randint(3, 7)
-    selected = rng.sample(list(PROJECTS.items()), count)
+    source = folder / "main.py"
+    if not source.exists():
+        source.write_text(PROJECTS[project_name], encoding="utf-8")
 
-    for name, code in selected:
-        project = folder / name
-        project.mkdir(exist_ok=True)
+    readme = folder / "README.md"
+    if not readme.exists():
+        readme.write_text(
+            f"# {project_name.replace('_', ' ').title()}\\n\\n"
+            "A small runnable Python project.\\n\\n"
+            "## Run\\n\\n"
+            "```bash\\npython main.py\\n```\\n",
+            encoding="utf-8"
+        )
 
-        source = project / "main.py"
-        if not source.exists():
-            source.write_text(code, encoding="utf-8")
+    print(f"Generated {project_name} for {today}.")
 
-        readme = project / "README.md"
-        if not readme.exists():
-            readme.write_text(
-                f"# {name.replace('_', ' ').title()}\n\n"
-                "A small runnable Python project.\n\n"
-                "## Run\n\n"
-                "```bash\npython main.py\n```\n",
-                encoding="utf-8"
-            )
-
-    print(f"Generated {count} projects for {today}.")
 
 if __name__ == "__main__":
-    generate_daily_work()
+    import sys
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: python daily.py <project_name>")
+    generate_daily_work(sys.argv[1])
