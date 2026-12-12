@@ -94,7 +94,7 @@ def show_tasks():
 
 if __name__ == "__main__":
     while True:
-        print("\\n1. Add  2. Show  3. Complete  4. Exit")
+        print("\n1. Add  2. Show  3. Complete  4. Exit")
         choice = input("Choose: ")
         if choice == "1":
             add_task(input("Task: "))
@@ -159,10 +159,10 @@ def generate_daily_work(project_name):
     readme = folder / "README.md"
     if not readme.exists():
         readme.write_text(
-            f"# {project_name.replace('_', ' ').title()}\\n\\n"
-            "A small runnable Python project.\\n\\n"
-            "## Run\\n\\n"
-            "```bash\\npython main.py\\n```\\n",
+            f"# {project_name.replace('_', ' ').title()}\n\n"
+            "A small runnable Python project.\n\n"
+            "## Run\n\n"
+            "```bash\npython main.py\n```\n",
             encoding="utf-8"
         )
 
