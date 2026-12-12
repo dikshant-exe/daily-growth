@@ -39,9 +39,14 @@ jobs:
               "number_game", "todo_manager", "quiz_app", "unit_converter"
           ], count)
           selected = dict(zip(slots, projects))
-          project = selected.get(slot, "")
-          already_done = bool(project) and (Path("daily") / today / project).exists()
-          should_run = 0 <= slot < 24 and bool(project) and not already_done
+          due = [
+              (planned_slot, selected[planned_slot])
+              for planned_slot in slots
+              if planned_slot <= slot
+              and not (Path("daily") / today / selected[planned_slot]).exists()
+          ]
+          project = due[0][1] if due else ""
+          should_run = 0 <= slot < 24 and bool(project)
 
           print(f"Nepal time: {now.isoformat()}")
           print(f"Today's planned pushes: {count}")
