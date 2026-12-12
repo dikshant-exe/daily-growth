@@ -1,9 +1,10 @@
-
 name: Daily Growth
 
 on:
   schedule:
-    - cron: "30 18 * * *"
+    # Check every 15 minutes during 12:00 PM–6:00 PM Nepal time.
+    - cron: "*/15 6-11 * * *"
+    - cron: "0 12 * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,15 +18,50 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Choose today's random run time
+        id: window
+        shell: bash
+        run: |
+          python - <<'PY'
+          from datetime import datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          import os
+          import random
+
+          now = datetime.now(ZoneInfo("Asia/Kathmandu"))
+          today = now.date().isoformat()
+          # One deterministic random 15-minute slot per Nepal calendar day.
+          slot = random.Random(today).randrange(25)
+          target_minute = 12 * 60 + slot * 15
+          current_minute = now.hour * 60 + now.minute
+          already_done = (Path("daily") / today).exists()
+          should_run = (
+              12 * 60 <= current_minute <= 18 * 60
+              and current_minute >= target_minute
+              and not already_done
+          )
+
+          print(f"Nepal time: {now.isoformat()}")
+          print(f"Today's selected slot: {target_minute // 60:02d}:{target_minute % 60:02d}")
+          print(f"Already generated today: {already_done}")
+          print(f"Run now: {should_run}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"run={'true' if should_run else 'false'}\\n")
+          PY
+
       - name: Set up Python
+        if: steps.window.outputs.run == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Generate daily projects
+        if: steps.window.outputs.run == 'true'
         run: TZ=Asia/Kathmandu python daily.py
 
       - name: Test projects
+        if: steps.window.outputs.run == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -42,6 +78,7 @@ jobs:
           PY
 
       - name: Commit projects separately
+        if: steps.window.outputs.run == 'true'
         shell: bash
         run: |
           set -euo pipefail
