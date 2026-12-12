@@ -3,8 +3,9 @@ name: Daily Growth
 on:
   schedule:
     # Check every 15 minutes during 12:00 PM–6:00 PM Nepal time.
-    - cron: "*/15 6-11 * * *"
-    - cron: "0 12 * * *"
+    - cron: "15,30,45 6 * * *"
+    - cron: "*/15 7-11 * * *"
+    - cron: "0,15 12 * * *"
   workflow_dispatch:
 
 permissions:
@@ -47,7 +48,7 @@ jobs:
           print(f"Already generated today: {already_done}")
           print(f"Run now: {should_run}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"run={'true' if should_run else 'false'}\\n")
+              output.write(f"run={'true' if should_run else 'false'}\n")
           PY
 
       - name: Set up Python
