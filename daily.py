@@ -123,7 +123,7 @@ if __name__=="__main__": main()
 "source": '''import argparse,re
 from pathlib import Path
 from urllib.parse import unquote
-PATTERN=re.compile(r"!??\[[^\]]*\]\(([^)]+)\)")
+PATTERN=re.compile(r"!??\\[[^\\]]*\\]\\(([^)]+)\\)")
 def main():
     p=argparse.ArgumentParser(description="Check local Markdown links"); p.add_argument("folder",nargs="?",default="."); root=Path(p.parse_args().folder).resolve(); issues=[]
     for md in root.rglob("*.md"):
