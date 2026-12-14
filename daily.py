@@ -186,7 +186,7 @@ PROJECTS.update({
 "csv_profiler": {
 "description": "A CSV data profiler that reports column types, missing values, unique counts, and numeric ranges.",
 "features": ["Inspect CSV headers and row counts", "Measure missing and unique values", "Summarize numeric columns"],
-"source": `import argparse,csv
+"source": '''import argparse,csv
 from collections import Counter
 from pathlib import Path
 def main():
@@ -203,12 +203,12 @@ def main():
         print(f"\\n{key}: missing={len(vals)-len(present)}, unique={len(set(present))}")
         if nums and len(nums)==len(present): print(f"  numeric min={min(nums):g}, max={max(nums):g}, mean={sum(nums)/len(nums):g}")
 if __name__=="__main__": main()
-`
+'''
 },
 "flashcard_quiz": {
 "description": "A local flashcard quiz app with JSON persistence, shuffled questions, and score tracking.",
 "features": ["Create question-and-answer cards", "Practice in shuffled order", "Track correct answers in each session"],
-"source": `import argparse,json,random
+"source": '''import argparse,json,random
 from pathlib import Path
 FILE=Path("flashcards.json")
 def load(): return json.loads(FILE.read_text(encoding="utf-8")) if FILE.exists() else []
@@ -227,12 +227,12 @@ def main():
             if input("Did you get it right? [y/N] ").strip().lower()=="y": score+=1
         print(f"Score: {score}/{len(cards)}")
 if __name__=="__main__": main()
-`
+'''
 },
 "grade_calculator": {
 "description": "A weighted-grade calculator that validates scores and explains each component's contribution.",
 "features": ["Accept named assessment scores and weights", "Validate score and weight ranges", "Calculate weighted result and letter band"],
-"source": `import argparse
+"source": '''import argparse
 def main():
     p=argparse.ArgumentParser(description="Weighted grade calculator"); p.add_argument("--score",nargs=2,action="append",metavar=("MARK","WEIGHT"),required=True); a=p.parse_args()
     total=weight=0.0
@@ -244,12 +244,12 @@ def main():
     band="A" if result>=90 else "B" if result>=80 else "C" if result>=70 else "D" if result>=60 else "F"
     print(f"Weighted result: {result:.2f}%\\nLetter band: {band}\\nTotal weight: {weight:g}")
 if __name__=="__main__": main()
-`
+'''
 },
 "text_statistics": {
 "description": "A text analysis utility that measures readability basics, vocabulary, and frequent words.",
 "features": ["Count words, sentences, and characters", "Calculate average word and sentence lengths", "Show most frequent words while filtering common stop words"],
-"source": `import argparse,re
+"source": '''import argparse,re
 from collections import Counter
 from pathlib import Path
 STOP=set("the a an and or but is are was were to of in on for with this that it".split())
@@ -262,12 +262,12 @@ def main():
     print(f"Average words per sentence: {len(words)/len(sentences):.2f}" if sentences else "Average words per sentence: 0")
     print("Frequent words:",", ".join(f"{w} ({n})" for w,n in common) or "none")
 if __name__=="__main__": main()
-`
+'''
 },
 "markdown_toc": {
 "description": "A Markdown table-of-contents generator that extracts headings and creates anchor links.",
 "features": ["Read heading levels from Markdown", "Create GitHub-style anchor links", "Print a ready-to-paste contents section"],
-"source": `import argparse,re
+"source": '''import argparse,re
 from pathlib import Path
 def slug(text):
     text=re.sub(r"[^w -]","",text.lower()); return re.sub(r" +","-",text.strip())
@@ -280,12 +280,12 @@ def main():
     print("## Table of Contents\\n")
     for level,title in items: print("  "*(level-1)+f"- [{title}](#{slug(title)})")
 if __name__=="__main__": main()
-`
+'''
 },
 "json_validator": {
 "description": "A JSON validation and inspection tool that reports parse errors with useful context.",
 "features": ["Validate JSON syntax", "Pretty-print valid JSON", "Optionally check required top-level keys"],
-"source": `import argparse,json
+"source": '''import argparse,json
 from pathlib import Path
 def main():
     p=argparse.ArgumentParser(description="Validate and format JSON"); p.add_argument("file"); p.add_argument("--require",action="append",default=[]); p.add_argument("--pretty",action="store_true"); a=p.parse_args()
@@ -298,12 +298,12 @@ def main():
     print("Valid JSON.")
     if a.pretty: print(json.dumps(data,indent=2,ensure_ascii=False))
 if __name__=="__main__": main()
-`
+'''
 },
 "log_analyzer": {
 "description": "A simple log analyzer that counts severity levels and extracts matching lines.",
 "features": ["Count ERROR, WARNING, INFO, and DEBUG entries", "Filter output by severity", "Report the most common error messages"],
-"source": `import argparse,re
+"source": '''import argparse,re
 from collections import Counter
 from pathlib import Path
 LEVELS=("ERROR","WARNING","INFO","DEBUG")
@@ -323,12 +323,12 @@ def main():
     if errors: print("\\nFrequent error messages:")
     for msg,n in errors.most_common(5): print(f"{n}x {msg}")
 if __name__=="__main__": main()
-`
+'''
 },
 "reading_tracker": {
 "description": "A JSON-backed reading tracker for books, progress, and finished titles.",
 "features": ["Add books with page counts", "Update pages read with validation", "List reading progress and completion status"],
-"source": `import argparse,json
+"source": '''import argparse,json
 from pathlib import Path
 FILE=Path("reading_list.json")
 def load(): return json.loads(FILE.read_text(encoding="utf-8")) if FILE.exists() else []
@@ -349,12 +349,12 @@ def main():
     else:
         for b in books: print(f"#{b['id']} {b['title']} — {b['read']}/{b['pages']} pages ({100*b['read']/b['pages']:.0f}%)")
 if __name__=="__main__": main()
-`
+'''
 },
 "inventory_manager": {
 "description": "A small JSON-backed inventory manager with stock updates and low-stock reporting.",
 "features": ["Add products with initial stock", "Adjust quantities without allowing negative stock", "Show low-stock items and inventory value"],
-"source": `import argparse,json
+"source": '''import argparse,json
 from pathlib import Path
 FILE=Path("inventory.json")
 def load(): return json.loads(FILE.read_text(encoding="utf-8")) if FILE.exists() else []
@@ -379,12 +379,12 @@ def main():
             else: print(f"OK   {i['name']}: {i['quantity']} units")
         print(f"Inventory value: {sum(i['quantity']*i['price'] for i in items):.2f}")
 if __name__=="__main__": main()
-`
+'''
 },
 "meeting_minutes": {
 "description": "A meeting-notes formatter that turns plain text notes into a structured Markdown record.",
 "features": ["Capture meeting title, date, attendees, and notes", "Generate consistent Markdown output", "Keep the original notes unchanged"],
-"source": `import argparse
+"source": '''import argparse
 from datetime import date
 from pathlib import Path
 def main():
@@ -394,7 +394,7 @@ def main():
     body=f"# {a.title}\\n\\n**Date:** {date.today().isoformat()}\\n\\n## Attendees\\n"+("\\n".join("- "+x for x in a.attendee) if a.attendee else "- Not recorded")+f"\\n\\n## Notes\\n\\n{notes.rstrip()}\\n"
     Path(a.output).write_text(body,encoding="utf-8"); print(f"Wrote {a.output}")
 if __name__=="__main__": main()
-`
+'''
 }
 })
 
