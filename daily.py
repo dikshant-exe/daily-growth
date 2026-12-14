@@ -1,4 +1,6 @@
 from datetime import date
+
+# Project templates use Python triple-quoted strings so this module stays executable.
 from pathlib import Path
 
 PROJECTS = {
