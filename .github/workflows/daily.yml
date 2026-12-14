@@ -1,6 +1,9 @@
 name: Daily Growth
 
 on:
+  push:
+    paths:
+      - "daily.py"
   schedule:
     # Check every 15 minutes from 12:00 PM through 5:45 PM Nepal time.
     - cron: "15,30,45 6 * * *"
