@@ -5,10 +5,9 @@ on:
     paths:
       - "daily.py"
   schedule:
-    # Check every 15 minutes from 12:00 PM through 5:45 PM Nepal time.
-    - cron: "15,30,45 6 * * *"
-    - cron: "*/15 7-11 * * *"
-    - cron: "0 12 * * *"
+    # Check every 15 minutes across the Nepal afternoon; the final check catches up any missed slots.
+    - cron: "*/15 6-12 * * *"
+    - cron: "0 13 * * *"
   workflow_dispatch:
 
 permissions:
@@ -66,41 +65,69 @@ jobs:
               if planned_slot <= slot
               and not (Path("daily") / today.isoformat() / selected[planned_slot]).exists()
           ]
-          project = due[0][1] if due else ""
-          should_run = 0 <= slot < 24 and bool(project)
+
+          # During the planned window, create one project per check. After the
+          # window, batch every remaining due project so delayed/missed cron
+          # events cannot silently lose the day's work.
+          projects = [name for _, name in due]
+          if slot < 0:
+              projects = []
+          elif slot < 24:
+              projects = projects[:1]
+
+          should_run = bool(projects)
+          project_list = ",".join(projects)
 
           print(f"Nepal time: {now.isoformat()}")
           print(f"Catalogue size: {len(PROJECTS)}")
           print(f"Today's planned pushes: {count}")
           print(f"Selected slots: {slots}")
-          print(f"Selected project: {project or 'none'}")
+          print(f"Due projects: {project_list or 'none'}")
           print(f"Run now: {should_run}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"run={'true' if should_run else 'false'}\n")
-              output.write(f"project={project}\n")
+              output.write(f"projects={project_list}\n")
           PY
 
-      - name: Generate today's project
-        if: steps.slot.outputs.run == 'true'
-        run: python daily.py "${{ steps.slot.outputs.project }}"
-
-      - name: Validate generated project
+      - name: Generate today's project(s)
         if: steps.slot.outputs.run == 'true'
         shell: bash
+        env:
+          PROJECTS: ${{ steps.slot.outputs.projects }}
         run: |
           set -euo pipefail
-          PROJECT_DIR="daily/$(TZ=Asia/Kathmandu date +%F)/${{ steps.slot.outputs.project }}"
-          python -m py_compile "$PROJECT_DIR/main.py"
-          python "$PROJECT_DIR/main.py" --help
-          test -s "$PROJECT_DIR/README.md"
+          IFS=',' read -ra PROJECT_LIST <<< "$PROJECTS"
+          for project in "${PROJECT_LIST[@]}"; do
+            python daily.py "$project"
+          done
 
-      - name: Commit and push this project
+      - name: Validate generated project(s)
         if: steps.slot.outputs.run == 'true'
         shell: bash
+        env:
+          PROJECTS: ${{ steps.slot.outputs.projects }}
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra PROJECT_LIST <<< "$PROJECTS"
+          for project in "${PROJECT_LIST[@]}"; do
+            PROJECT_DIR="daily/$(TZ=Asia/Kathmandu date +%F)/$project"
+            python -m py_compile "$PROJECT_DIR/main.py"
+            python "$PROJECT_DIR/main.py" --help
+            test -s "$PROJECT_DIR/README.md"
+          done
+
+      - name: Commit and push project(s)
+        if: steps.slot.outputs.run == 'true'
+        shell: bash
+        env:
+          PROJECTS: ${{ steps.slot.outputs.projects }}
         run: |
           set -euo pipefail
           git config user.name "Dikshant Shrestha"
           git config user.email "dikshantshrestha123456@gmail.com"
-          git add "daily/$(TZ=Asia/Kathmandu date +%F)/${{ steps.slot.outputs.project }}"
-          git commit -m "feat: add ${{ steps.slot.outputs.project }} project"
-          git push
+          IFS=',' read -ra PROJECT_LIST <<< "$PROJECTS"
+          for project in "${PROJECT_LIST[@]}"; do
+            git add "daily/$(TZ=Asia/Kathmandu date +%F)/$project"
+            git commit -m "feat: add $project project"
+            git push
+          done
