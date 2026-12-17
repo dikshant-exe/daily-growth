@@ -1,6 +1,7 @@
 from datetime import date
 
 # Project templates use Python triple-quoted strings so this module stays executable.
+# The scheduled workflow validates and catches up overdue catalogue entries.
 from pathlib import Path
 
 PROJECTS = {
