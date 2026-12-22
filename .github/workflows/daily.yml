@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TZ: Asia/Kathmandu
-      PYTHONPYCACHEPREFIX: ${{ runner.temp }}/pycache
+      PYTHONPYCACHEPREFIX: /tmp/daily-growth-pycache
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
