@@ -20,6 +20,9 @@ concurrency:
 jobs:
   daily-update:
     runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Kathmandu
+      PYTHONPYCACHEPREFIX: ${{ runner.temp }}/pycache
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -125,6 +128,9 @@ jobs:
           set -euo pipefail
           git config user.name "Dikshant Shrestha"
           git config user.email "dikshantshrestha123456@gmail.com"
+          # Remove any bytecode accidentally tracked by earlier runs and stage only those deletions.
+          find daily -type d -name __pycache__ -prune -exec rm -rf {} +
+          git add -u -- daily
           IFS=',' read -ra PROJECT_LIST <<< "$PROJECTS"
           for project in "${PROJECT_LIST[@]}"; do
             git add "daily/$(TZ=Asia/Kathmandu date +%F)/$project"
