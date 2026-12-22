@@ -113,7 +113,7 @@ def main():
     if not root.is_dir(): raise ValueError("Folder does not exist.")
     files=[f for f in root.rglob("*") if f.is_file()]
     for ext,count in Counter(f.suffix.lower() or "[no extension]" for f in files).most_common(): print(f"{ext}: {count}")
-    print(f"\nScanned {len(files)} files. Largest files:")
+    print(f"\\nScanned {len(files)} files. Largest files:")
     for size,path in sorted(((f.stat().st_size,f) for f in files),reverse=True)[:10]: print(f"{size/1024:.1f} KB  {path}")
     print("Read-only: no files were changed.")
 if __name__=="__main__": main()
@@ -177,9 +177,9 @@ def main():
         if file.is_file(): groups[(file.stat().st_size,digest(file))].append(file)
     duplicates=[files for files in groups.values() if len(files)>1]
     for i,files in enumerate(duplicates,1):
-        print(f"\nDuplicate group {i}:")
+        print(f"\\nDuplicate group {i}:")
         for file in files: print(" ",file)
-    print(f"\nFound {len(duplicates)} duplicate group(s). No files were changed.")
+    print(f"\\nFound {len(duplicates)} duplicate group(s). No files were changed.")
 if __name__=="__main__": main()
 '''
 }
