@@ -37,6 +37,37 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Validate every project template
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import subprocess
+          import sys
+          import tempfile
+          from pathlib import Path
+          from daily import PROJECTS
+
+          for name, details in sorted(PROJECTS.items()):
+              source = details["source"]
+              compile(source, f"{name}/main.py", "exec")
+              with tempfile.TemporaryDirectory() as temp_dir:
+                  script = Path(temp_dir) / "main.py"
+                  script.write_text(source, encoding="utf-8")
+                  result = subprocess.run(
+                      [sys.executable, str(script), "--help"],
+                      capture_output=True,
+                      text=True,
+                      timeout=10,
+                  )
+                  if result.returncode != 0:
+                      raise SystemExit(
+                          f"{name} failed --help validation:\\n{result.stdout}\\n{result.stderr}"
+                      )
+              print(f"PASS {name}")
+          print(f"Validated all {len(PROJECTS)} project templates.")
+          PY
+
       - name: Generate today's planned projects
         id: generate
         shell: bash
