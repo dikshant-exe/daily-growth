@@ -1,139 +1,120 @@
 name: Daily Growth
 
 on:
-  push:
-    paths:
-      - "daily.py"
+  # Retry throughout the Nepal afternoon. The job is idempotent, so only the
+  # first successful run creates today's projects; later runs safely no-op.
   schedule:
-    # Check every 15 minutes across the Nepal afternoon; the final check catches up any missed slots.
     - cron: "*/15 6-12 * * *"
-    - cron: "0 13 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: daily-growth-${{ github.workflow }}-${{ github.ref }}
+  group: daily-growth-main
   cancel-in-progress: false
 
 jobs:
   daily-update:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       TZ: Asia/Kathmandu
       PYTHONPYCACHEPREFIX: /tmp/daily-growth-pycache
     steps:
       - name: Check out repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Select a due project from the expanding catalogue
-        id: slot
+      - name: Generate today's planned projects
+        id: generate
         shell: bash
         run: |
+          set -euo pipefail
           python - <<'PY'
           from datetime import datetime, timedelta
           from pathlib import Path
           from zoneinfo import ZoneInfo
-          import os, random
+          import os
+          import random
           from daily import PROJECTS
 
           now = datetime.now(ZoneInfo("Asia/Kathmandu"))
           today = now.date()
-          slot = (now.hour * 60 + now.minute - 12 * 60) // 15
-          rng = random.Random(today.isoformat())
-          count = rng.randint(2, 4)
-          slots = sorted(rng.sample(range(24), count))
-
-          # Avoid reusing a project from the previous three days when alternatives exist.
-          recent = set()
-          for offset in range(1, 4):
-              folder = Path("daily") / (today - timedelta(days=offset)).isoformat()
-              if folder.exists():
-                  recent.update(p.name for p in folder.iterdir() if p.is_dir())
-
-          candidates = sorted(name for name in PROJECTS if name not in recent)
-          if len(candidates) < count:
-              candidates = sorted(PROJECTS)
-          projects = rng.sample(candidates, count)
-          selected = dict(zip(slots, projects))
-          due = [
-              (planned_slot, selected[planned_slot])
-              for planned_slot in slots
-              if planned_slot <= slot
-              and not (Path("daily") / today.isoformat() / selected[planned_slot]).exists()
-          ]
-
-          # During the planned window, create one project per check. After the
-          # window, batch every remaining due project so delayed/missed cron
-          # events cannot silently lose the day's work.
-          projects = [name for _, name in due]
-          if slot < 0:
-              projects = []
-          elif slot < 24:
-              projects = projects[:1]
-
-          should_run = bool(projects)
-          project_list = ",".join(projects)
-
           print(f"Nepal time: {now.isoformat()}")
-          print(f"Catalogue size: {len(PROJECTS)}")
-          print(f"Today's planned pushes: {count}")
-          print(f"Selected slots: {slots}")
-          print(f"Due projects: {project_list or 'none'}")
-          print(f"Run now: {should_run}")
+          if now.hour < 12:
+              print("Before the daily window; nothing to do.")
+              projects = []
+          else:
+              today_dir = Path("daily") / today.isoformat()
+              existing = {p.name for p in today_dir.iterdir() if p.is_dir()} if today_dir.exists() else set()
+              rng = random.Random(today.isoformat())
+              count = rng.randint(2, 4)
+              recent = set()
+              for offset in range(1, 4):
+                  folder = Path("daily") / (today - timedelta(days=offset)).isoformat()
+                  if folder.exists():
+                      recent.update(p.name for p in folder.iterdir() if p.is_dir())
+              candidates = sorted(name for name in PROJECTS if name not in recent)
+              if len(candidates) < count:
+                  candidates = sorted(PROJECTS)
+              planned = rng.sample(candidates, count)
+              projects = [name for name in planned if name not in existing]
+              print(f"Planned projects: {planned}")
+              print(f"Already present today: {sorted(existing)}")
+              print(f"Projects still to generate: {projects}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"run={'true' if should_run else 'false'}\n")
-              output.write(f"projects={project_list}\n")
+              output.write(f"projects={','.join(projects)}\\n")
+              output.write(f"has_projects={'true' if projects else 'false'}\\n")
           PY
 
-      - name: Generate today's project(s)
-        if: steps.slot.outputs.run == 'true'
+      - name: Generate and validate projects
+        if: steps.generate.outputs.has_projects == 'true'
         shell: bash
         env:
-          PROJECTS: ${{ steps.slot.outputs.projects }}
+          PROJECTS: ${{ steps.generate.outputs.projects }}
         run: |
           set -euo pipefail
           IFS=',' read -ra PROJECT_LIST <<< "$PROJECTS"
           for project in "${PROJECT_LIST[@]}"; do
             python daily.py "$project"
+            project_dir="daily/$(TZ=Asia/Kathmandu date +%F)/$project"
+            python -m py_compile "$project_dir/main.py"
+            python "$project_dir/main.py" --help
+            test -s "$project_dir/README.md"
           done
 
-      - name: Validate generated project(s)
-        if: steps.slot.outputs.run == 'true'
+      - name: Commit and push each project
+        if: steps.generate.outputs.has_projects == 'true'
         shell: bash
         env:
-          PROJECTS: ${{ steps.slot.outputs.projects }}
-        run: |
-          set -euo pipefail
-          IFS=',' read -ra PROJECT_LIST <<< "$PROJECTS"
-          for project in "${PROJECT_LIST[@]}"; do
-            PROJECT_DIR="daily/$(TZ=Asia/Kathmandu date +%F)/$project"
-            python -m py_compile "$PROJECT_DIR/main.py"
-            python "$PROJECT_DIR/main.py" --help
-            test -s "$PROJECT_DIR/README.md"
-          done
-
-      - name: Commit and push project(s)
-        if: steps.slot.outputs.run == 'true'
-        shell: bash
-        env:
-          PROJECTS: ${{ steps.slot.outputs.projects }}
+          PROJECTS: ${{ steps.generate.outputs.projects }}
         run: |
           set -euo pipefail
           git config user.name "Dikshant Shrestha"
           git config user.email "dikshantshrestha123456@gmail.com"
-          # Remove any bytecode accidentally tracked by earlier runs and stage only those deletions.
           find daily -type d -name __pycache__ -prune -exec rm -rf {} +
           git add -u -- daily
           IFS=',' read -ra PROJECT_LIST <<< "$PROJECTS"
           for project in "${PROJECT_LIST[@]}"; do
             git add "daily/$(TZ=Asia/Kathmandu date +%F)/$project"
             git commit -m "feat: add $project project"
-            git push
+            git push origin HEAD:main
           done
+
+      - name: Confirm daily result
+        if: always()
+        shell: bash
+        run: |
+          echo "Daily Growth job finished at $(TZ=Asia/Kathmandu date --iso-8601=seconds) Nepal time."
+          if [ "${{ steps.generate.outputs.has_projects }}" = "true" ]; then
+            echo "Generated and pushed the remaining planned projects."
+          else
+            echo "No projects were due, or today's projects were already generated."
+          fi
