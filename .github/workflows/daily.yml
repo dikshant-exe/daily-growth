@@ -1,8 +1,13 @@
 name: Daily Growth
 
 on:
-  # Retry throughout the Nepal afternoon. The job is idempotent, so only the
-  # first successful run creates today's projects; later runs safely no-op.
+  push:
+    branches: [main]
+    paths:
+      - "daily.py"
+      - ".github/workflows/daily.yml"
+  # Retry every 15 minutes during the Nepal afternoon. Runs are idempotent:
+  # the first successful run creates today's projects; later runs no-op.
   schedule:
     - cron: "*/15 6-12 * * *"
   workflow_dispatch:
@@ -70,8 +75,8 @@ jobs:
               print(f"Already present today: {sorted(existing)}")
               print(f"Projects still to generate: {projects}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"projects={','.join(projects)}\\n")
-              output.write(f"has_projects={'true' if projects else 'false'}\\n")
+              output.write(f"projects={','.join(projects)}\n")
+              output.write(f"has_projects={'true' if projects else 'false'}\n")
           PY
 
       - name: Generate and validate projects
