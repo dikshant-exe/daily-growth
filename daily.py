@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 # Project templates use Python triple-quoted strings so this module stays executable.
 # The scheduled workflow validates and catches up overdue catalogue entries.
@@ -404,7 +405,7 @@ if __name__=="__main__": main()
 def generate_daily_work(project_name):
     if project_name not in PROJECTS:
         raise ValueError(f"Unknown project: {project_name}")
-    today=date.today().isoformat()
+    today=datetime.now(ZoneInfo("Asia/Kathmandu")).date().isoformat()
     folder=Path("daily")/today/project_name
     folder.mkdir(parents=True,exist_ok=True)
     source=folder/"main.py"
