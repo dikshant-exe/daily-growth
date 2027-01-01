@@ -6,10 +6,12 @@ on:
     paths:
       - "daily.py"
       - ".github/workflows/daily.yml"
-  # Retry every 15 minutes during the Nepal afternoon. Runs are idempotent:
-  # the first successful run creates today's projects; later runs no-op.
+  # Retry every 15 minutes during the Nepal afternoon. Staggered away from
+  # the common :00/:15/:30/:45 boundaries to reduce scheduled-run congestion.
+  # Runs are idempotent: the first successful run creates today's projects;
+  # later runs no-op.
   schedule:
-    - cron: "*/15 6-12 * * *"
+    - cron: "7,22,37,52 6-12 * * *"
   workflow_dispatch:
 
 permissions:
@@ -106,8 +108,8 @@ jobs:
               print(f"Already present today: {sorted(existing)}")
               print(f"Projects still to generate: {projects}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"projects={','.join(projects)}\n")
-              output.write(f"has_projects={'true' if projects else 'false'}\n")
+              output.write(f"projects={','.join(projects)}\\n")
+              output.write(f"has_projects={'true' if projects else 'false'}\\n")
           PY
 
       - name: Generate and validate projects
