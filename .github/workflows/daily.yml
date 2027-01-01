@@ -108,8 +108,8 @@ jobs:
               print(f"Already present today: {sorted(existing)}")
               print(f"Projects still to generate: {projects}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"projects={','.join(projects)}\\n")
-              output.write(f"has_projects={'true' if projects else 'false'}\\n")
+              output.write(f"projects={','.join(projects)}" + chr(10))
+              output.write(f"has_projects={'true' if projects else 'false'}" + chr(10))
           PY
 
       - name: Generate and validate projects
