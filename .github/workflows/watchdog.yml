@@ -1,0 +1,20 @@
+name: Daily Growth Watchdog
+
+on:
+  # Separate scheduled workflow, staggered 30 minutes after the primary.
+  schedule:
+    - cron: "47 * * * *"
+  # Retry the generator when the primary workflow finishes unsuccessfully.
+  workflow_run:
+    workflows: ["Daily Growth"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  recover:
+    if: github.event_name == 'schedule' || github.event.workflow_run.conclusion != 'success'
+    uses: ./.github/workflows/generate.yml
+    permissions:
+      contents: write
