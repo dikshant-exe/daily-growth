@@ -1,0 +1,103 @@
+name: Daily Growth Generator
+
+on:
+  workflow_call:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-growth-reconciliation
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate every project template
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import subprocess
+          import sys
+          import tempfile
+          from pathlib import Path
+          from daily import PROJECTS
+
+          for name, details in sorted(PROJECTS.items()):
+              source = details["source"]
+              compile(source, f"{name}/main.py", "exec")
+              with tempfile.TemporaryDirectory() as temp_dir:
+                  script = Path(temp_dir) / "main.py"
+                  script.write_text(source, encoding="utf-8")
+                  result = subprocess.run(
+                      [sys.executable, str(script), "--help"],
+                      capture_output=True,
+                      text=True,
+                      timeout=10,
+                  )
+                  if result.returncode != 0:
+                      raise SystemExit(
+                          f"{name} failed --help validation:\n{result.stdout}\n{result.stderr}"
+                      )
+              print(f"PASS {name}")
+          print(f"Validated all {len(PROJECTS)} project templates.")
+          PY
+
+      - name: Run generator recovery tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Reconcile the rolling 90-day history
+        run: |
+          set -euo pipefail
+          python daily_runner.py \
+            --lookback-days 90 \
+            --manifest "$RUNNER_TEMP/daily-growth-manifest.tsv"
+
+      - name: Validate and commit recovered projects
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest="$RUNNER_TEMP/daily-growth-manifest.tsv"
+          if [[ ! -s "$manifest" ]]; then
+            echo "Daily Growth is already complete. No commit is needed."
+            exit 0
+          fi
+
+          git config user.name "Dikshant Shrestha"
+          git config user.email "dikshantshrestha123456@gmail.com"
+
+          commit_count=0
+          while IFS=$'\t' read -r day project; do
+            [[ -n "$day" && -n "$project" ]] || continue
+            project_dir="daily/$day/$project"
+            test -s "$project_dir/main.py"
+            test -s "$project_dir/README.md"
+            python -m py_compile "$project_dir/main.py"
+            python "$project_dir/main.py" --help >/dev/null
+
+            git add "$project_dir"
+            git commit -m "feat: add $project project ($day)"
+            commit_count=$((commit_count + 1))
+          done < "$manifest"
+
+          if [[ "$commit_count" -gt 0 ]]; then
+            git push origin HEAD:main
+          fi
+          echo "Pushed $commit_count recovered project commit(s)."
+
+      - name: Report completion
+        if: always()
+        run: echo "Daily Growth reconciliation finished at $(TZ=Asia/Kathmandu date --iso-8601=seconds) Nepal time."
