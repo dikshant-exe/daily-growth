@@ -5,153 +5,19 @@ on:
     branches: [main]
     paths:
       - "daily.py"
-      - ".github/workflows/daily.yml"
-  # Retry every 30 minutes during the Nepal afternoon, away from hour boundaries.
-  # Runs are idempotent: the first successful run creates today's projects;
-  # later runs no-op.
+      - "daily_runner.py"
+      - "tests/**"
+      - ".github/workflows/**"
+  # GitHub cron is UTC. Minute 17 UTC maps to about minute 02 in Nepal.
   schedule:
-    - cron: "17,47 6-12 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
-concurrency:
-  group: daily-growth-main
-  cancel-in-progress: false
-
 jobs:
-  daily-update:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      TZ: Asia/Kathmandu
-      PYTHONPYCACHEPREFIX: /tmp/daily-growth-pycache
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Validate every project template
-        shell: bash
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          import subprocess
-          import sys
-          import tempfile
-          from pathlib import Path
-          from daily import PROJECTS
-
-          for name, details in sorted(PROJECTS.items()):
-              source = details["source"]
-              compile(source, f"{name}/main.py", "exec")
-              with tempfile.TemporaryDirectory() as temp_dir:
-                  script = Path(temp_dir) / "main.py"
-                  script.write_text(source, encoding="utf-8")
-                  result = subprocess.run(
-                      [sys.executable, str(script), "--help"],
-                      capture_output=True,
-                      text=True,
-                      timeout=10,
-                  )
-                  if result.returncode != 0:
-                      raise SystemExit(
-                          f"{name} failed --help validation:\\n{result.stdout}\\n{result.stderr}"
-                      )
-              print(f"PASS {name}")
-          print(f"Validated all {len(PROJECTS)} project templates.")
-          PY
-
-      - name: Generate today's planned projects
-        id: generate
-        shell: bash
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          from datetime import datetime, timedelta
-          from pathlib import Path
-          from zoneinfo import ZoneInfo
-          import os
-          import random
-          from daily import PROJECTS
-
-          now = datetime.now(ZoneInfo("Asia/Kathmandu"))
-          today = now.date()
-          print(f"Nepal time: {now.isoformat()}")
-          if now.hour < 12:
-              print("Before the daily window; nothing to do.")
-              projects = []
-          else:
-              today_dir = Path("daily") / today.isoformat()
-              existing = {p.name for p in today_dir.iterdir() if p.is_dir()} if today_dir.exists() else set()
-              rng = random.Random(today.isoformat())
-              count = rng.randint(2, 4)
-              recent = set()
-              for offset in range(1, 4):
-                  folder = Path("daily") / (today - timedelta(days=offset)).isoformat()
-                  if folder.exists():
-                      recent.update(p.name for p in folder.iterdir() if p.is_dir())
-              candidates = sorted(name for name in PROJECTS if name not in recent)
-              if len(candidates) < count:
-                  candidates = sorted(PROJECTS)
-              planned = rng.sample(candidates, count)
-              projects = [name for name in planned if name not in existing]
-              print(f"Planned projects: {planned}")
-              print(f"Already present today: {sorted(existing)}")
-              print(f"Projects still to generate: {projects}")
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"projects={','.join(projects)}" + chr(10))
-              output.write(f"has_projects={'true' if projects else 'false'}" + chr(10))
-          PY
-
-      - name: Generate and validate projects
-        if: steps.generate.outputs.has_projects == 'true'
-        shell: bash
-        env:
-          PROJECTS: ${{ steps.generate.outputs.projects }}
-        run: |
-          set -euo pipefail
-          IFS=',' read -ra PROJECT_LIST <<< "$PROJECTS"
-          for project in "${PROJECT_LIST[@]}"; do
-            python daily.py "$project"
-            project_dir="daily/$(TZ=Asia/Kathmandu date +%F)/$project"
-            python -m py_compile "$project_dir/main.py"
-            python "$project_dir/main.py" --help
-            test -s "$project_dir/README.md"
-          done
-
-      - name: Commit and push each project
-        if: steps.generate.outputs.has_projects == 'true'
-        shell: bash
-        env:
-          PROJECTS: ${{ steps.generate.outputs.projects }}
-        run: |
-          set -euo pipefail
-          git config user.name "Dikshant Shrestha"
-          git config user.email "dikshantshrestha123456@gmail.com"
-          find daily -type d -name __pycache__ -prune -exec rm -rf {} +
-          git add -u -- daily
-          IFS=',' read -ra PROJECT_LIST <<< "$PROJECTS"
-          for project in "${PROJECT_LIST[@]}"; do
-            git add "daily/$(TZ=Asia/Kathmandu date +%F)/$project"
-            git commit -m "feat: add $project project"
-            git push origin HEAD:main
-          done
-
-      - name: Confirm daily result
-        if: always()
-        shell: bash
-        run: |
-          echo "Daily Growth job finished at $(TZ=Asia/Kathmandu date --iso-8601=seconds) Nepal time."
-          if [ "${{ steps.generate.outputs.has_projects }}" = "true" ]; then
-            echo "Generated and pushed the remaining planned projects."
-          else
-            echo "No projects were due, or today's projects were already generated."
-          fi
+  generate:
+    uses: ./.github/workflows/generate.yml
+    permissions:
+      contents: write
