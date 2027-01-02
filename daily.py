@@ -417,7 +417,16 @@ def generate_daily_work(project_name):
     (folder/"README.md").write_text(readme,encoding="utf-8")
     print(f"Generated {project_name} for {today}.")
 
-if __name__=="__main__":
-    import sys
-    if len(sys.argv)!=2: raise SystemExit("Usage: python daily.py <project_name>")
-    generate_daily_work(sys.argv[1])
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Generate one Daily Growth project for today's Nepal date."
+    )
+    parser.add_argument(
+        "project",
+        choices=sorted(PROJECTS),
+        help="Project template to generate.",
+    )
+    args = parser.parse_args()
+    generate_daily_work(args.project)
