@@ -6,12 +6,11 @@ on:
     paths:
       - "daily.py"
       - ".github/workflows/daily.yml"
-  # Retry every 15 minutes during the Nepal afternoon. Staggered away from
-  # the common :00/:15/:30/:45 boundaries to reduce scheduled-run congestion.
+  # Retry every 30 minutes during the Nepal afternoon, away from hour boundaries.
   # Runs are idempotent: the first successful run creates today's projects;
   # later runs no-op.
   schedule:
-    - cron: "7,22,37,52 6-12 * * *"
+    - cron: "17,47 6-12 * * *"
   workflow_dispatch:
 
 permissions:
